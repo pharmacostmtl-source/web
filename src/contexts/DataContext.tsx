@@ -6,6 +6,9 @@ export interface Api {
   name: string;
   dosage?: number;
   unit?: string;
+  pricePerKg?: number;
+  supplier?: string;
+  country?: string;
   type?: 'api';
 }
 
@@ -101,12 +104,17 @@ export const DataProvider: React.FC<DataProviderProps> = ({ children }) => {
       setLoading(true);
       setError(null);
       
+      console.log('🔄 DataContext - Chargement des données...');
+      
       const [medicinesData, apisData, excipientsData, indirectCostsData] = await Promise.all([
         apiService.getMedicines(),
         apiService.getApis(),
         apiService.getExcipients(),
         apiService.getIndirectCosts()
       ]);
+      
+      console.log('🔄 DataContext - APIs reçues:', apisData);
+      console.log('🔄 DataContext - Excipients reçus:', excipientsData);
       
       setMedicines(medicinesData.map((m: any) => ({
         id: m.id?.toString?.() || String(m.id),
@@ -123,8 +131,14 @@ export const DataProvider: React.FC<DataProviderProps> = ({ children }) => {
       })));
       
       setApis(apisData.map((a: any) => ({
-        ...a,
-        id: a.id.toString()
+        id: a.id.toString(),
+        name: a.name || '',
+        dosage: a.dosage ?? undefined,
+        unit: a.unit || 'mg',
+        pricePerKg: a.price_per_kg ?? 0,
+        supplier: a.supplier || '',
+        country: a.country || '',
+        type: 'api'
       })));
       
       setExcipients(excipientsData.map((e: any) => ({
@@ -143,6 +157,8 @@ export const DataProvider: React.FC<DataProviderProps> = ({ children }) => {
         ...c,
         id: c.id.toString()
       })));
+      
+      console.log('🔄 DataContext - Données chargées avec succès');
     } catch (err) {
       setError('Erreur lors du chargement des données');
       console.error('Error loading data:', err);

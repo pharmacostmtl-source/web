@@ -1,5 +1,19 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from "react";
 import { useData, Excipient, Api } from '../contexts/DataContext';
+
+// ================== Types ==================
+export type IngredientType = "api" | "excipient";
+
+export interface Ingredient {
+  id: string;
+  name: string;
+  type: IngredientType; // "api" | "excipient"
+  dosage?: number; // par unité (mg, g, mL selon unit)
+  unit?: string; // mg | g | mL | etc.
+  pricePerKg?: number; // optionnel, affichage
+  supplier?: string;
+  country?: string;
+}
 
 interface Props {
   medicineId: string;
@@ -7,230 +21,323 @@ interface Props {
   onClose: () => void;
 }
 
-interface MedicineIngredient {
-  id: string;
-  name: string;
-  type: 'api' | 'excipient';
-  dosage: number;
-  unit: string;
-  isUsed: boolean;
-  pricePerKg?: number;
-  supplier?: string;
-  country?: string;
-}
-
-const MedicineExcipientsModal: React.FC<Props> = ({ medicineId, medicineName, onClose }) => {
+// ================== Composant ==================
+const MedicineExcipientsModal: React.FC<Props> = ({
+  medicineId,
+  medicineName,
+  onClose,
+}) => {
   const { getMedicineExcipients, setMedicineExcipients, apis, excipients } = useData();
-  const [items, setItems] = useState<MedicineIngredient[]>([]);
-  const [saving, setSaving] = useState(false);
-  const [activeTab, setActiveTab] = useState<'apis' | 'excipients'>('apis');
+  
+  // API sélectionné (unique dans la majorité des cas)
+  const [selectedApiId, setSelectedApiId] = useState<string>("");
+  
+  // Dosage de l'API sélectionnée
+  const [apiDosage, setApiDosage] = useState<number>(0);
+  const [apiUnit, setApiUnit] = useState<string>("mg");
 
+  // Excipients choisis (avec dosage et unité)
+  const [chosenExcipients, setChosenExcipients] = useState<
+    Record<string, { dosage: number; unit: string }>
+  >({});
+
+  // Hydrate l'état à l'ouverture
   useEffect(() => {
     (async () => {
       const rows = await getMedicineExcipients(medicineId);
-      setItems(rows);
+      console.log('🔍 Modal - Rows from getMedicineExcipients:', rows);
+      
+      // Traiter les données reçues
+      const apiRow = rows.find(r => r.type === 'api');
+      if (apiRow) {
+        setSelectedApiId(apiRow.id);
+        setApiDosage(apiRow.dosage ?? 0);
+        setApiUnit(apiRow.unit ?? 'mg');
+      }
+      
+      const excInit: Record<string, { dosage: number; unit: string }> = {};
+      rows.filter(r => r.type === 'excipient').forEach((e) => {
+        excInit[e.id] = {
+          dosage: e.dosage ?? 0,
+          unit: e.unit ?? 'mg',
+        };
+      });
+      setChosenExcipients(excInit);
     })();
   }, [medicineId, getMedicineExcipients]);
 
-  // Combiner APIs et Excipients pour l'affichage
-  const allIngredients: MedicineIngredient[] = [
-    ...apis.map(api => ({
-      id: api.id,
-      name: api.name,
-      type: 'api' as const,
-      dosage: api.dosage || 0,
-      unit: api.unit || 'mg',
-      isUsed: items.find(item => item.id === api.id && item.type === 'api')?.isUsed || false,
-      pricePerKg: api.pricePerKg,
-      supplier: api.supplier,
-      country: api.country
-    })),
-    ...excipients.map(exc => ({
-      id: exc.id,
-      name: exc.name,
-      type: 'excipient' as const,
-      dosage: exc.dosage || 0,
-      unit: exc.unit || 'mg',
-      isUsed: items.find(item => item.id === exc.id && item.type === 'excipient')?.isUsed || false,
-      pricePerKg: exc.pricePerKg,
-      supplier: exc.supplier,
-      country: exc.country
-    }))
-  ];
+  // Listes filtrées (sécurité si les données reçues mélangent les types)
+  const onlyApis = useMemo(() => apis.map(api => ({
+    id: api.id,
+    name: api.name,
+    type: 'api' as const,
+    dosage: api.dosage || 0,
+    unit: api.unit || 'mg',
+    pricePerKg: api.pricePerKg,
+    supplier: api.supplier,
+    country: api.country
+  })), [apis]);
+  
+  const onlyExcipients = useMemo(() => excipients.map(exc => ({
+    id: exc.id,
+    name: exc.name,
+    type: 'excipient' as const,
+    dosage: exc.dosage || 0,
+    unit: exc.unit || 'mg',
+    pricePerKg: exc.pricePerKg,
+    supplier: exc.supplier,
+    country: exc.country
+  })), [excipients]);
 
-  const filteredIngredients = allIngredients.filter(item => item.type === activeTab);
+  const isExcipientChecked = (id: string) => id in chosenExcipients;
 
-  const toggle = (id: string, type: 'api' | 'excipient') => {
-    setItems(prev => {
-      const existing = prev.find(item => item.id === id && item.type === type);
-      if (existing) {
-        return prev.map(item => 
-          item.id === id && item.type === type 
-            ? { ...item, isUsed: !item.isUsed } 
-            : item
-        );
-      } else {
-        const ingredient = allIngredients.find(item => item.id === id && item.type === type);
-        if (ingredient) {
-          return [...prev, { ...ingredient, isUsed: true }];
+  const toggleExcipient = (ing: Ingredient, checked: boolean) => {
+    setChosenExcipients((prev) => {
+      const next = { ...prev };
+      if (checked) {
+        if (!next[ing.id]) {
+          next[ing.id] = {
+            dosage: ing.dosage ?? 0,
+            unit: ing.unit || "mg",
+          };
         }
+      } else {
+        delete next[ing.id];
       }
-      return prev;
+      return next;
     });
   };
 
-  const changeDosage = (id: string, type: 'api' | 'excipient', value: number) => {
-    setItems(prev => {
-      const existing = prev.find(item => item.id === id && item.type === type);
-      if (existing) {
-        return prev.map(item => 
-          item.id === id && item.type === type 
-            ? { ...item, dosage: value } 
-            : item
-        );
+  const updateExcipientField = (
+    id: string,
+    field: "dosage" | "unit",
+    value: string
+  ) => {
+    setChosenExcipients((prev) => {
+      const next = { ...prev };
+      if (!next[id]) return prev;
+      if (field === "dosage") {
+        const num = Number(value);
+        next[id].dosage = isNaN(num) ? 0 : num;
       } else {
-        const ingredient = allIngredients.find(item => item.id === id && item.type === type);
-        if (ingredient) {
-          return [...prev, { ...ingredient, dosage: value, isUsed: true }];
-        }
+        next[id].unit = value || "mg";
       }
-      return prev;
+      return next;
     });
   };
 
-  const changeUnit = (id: string, type: 'api' | 'excipient', unit: string) => {
-    setItems(prev => {
-      const existing = prev.find(item => item.id === id && item.type === type);
-      if (existing) {
-        return prev.map(item => 
-          item.id === id && item.type === type 
-            ? { ...item, unit } 
-            : item
-        );
-      } else {
-        const ingredient = allIngredients.find(item => item.id === id && item.type === type);
-        if (ingredient) {
-          return [...prev, { ...ingredient, unit, isUsed: true }];
-        }
-      }
-      return prev;
-    });
-  };
-
-  const save = async () => {
-    setSaving(true);
+  const handleSave = async () => {
     try {
-      const selected = items.filter(e => e.isUsed).map(e => ({ 
-        id: e.id, 
-        dosage: e.dosage ?? 0, 
-        unit: e.unit || 'mg',
-        type: e.type
-      }));
+      const selected = [
+        ...(selectedApiId ? [{ 
+          id: selectedApiId, 
+          dosage: apiDosage, 
+          unit: apiUnit, 
+          type: 'api' as const 
+        }] : []),
+        ...Object.entries(chosenExcipients).map(([id, v]) => ({
+          id,
+          dosage: v.dosage ?? 0,
+          unit: v.unit || 'mg',
+          type: 'excipient' as const
+        }))
+      ];
+      
       await setMedicineExcipients(medicineId, selected as any);
       onClose();
-    } finally {
-      setSaving(false);
+    } catch (error) {
+      console.error('Erreur lors de la sauvegarde:', error);
     }
   };
 
   return (
-    <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50">
-      <div className="bg-white rounded-2xl shadow-xl w-full max-w-4xl p-6">
-        <div className="flex items-center justify-between mb-4">
-          <h3 className="text-lg font-semibold">Ingrédients pour: {medicineName}</h3>
-          <button onClick={onClose} className="text-gray-500 hover:text-gray-700">×</button>
-        </div>
-        
-        {/* Onglets */}
-        <div className="flex space-x-1 mb-4 bg-gray-100 p-1 rounded-lg">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
+      <div className="w-[92vw] max-w-5xl rounded-2xl bg-white shadow-xl">
+        {/* Header */}
+        <div className="flex items-center justify-between border-b px-6 py-4">
+          <div>
+            <h3 className="text-lg font-semibold text-gray-900">
+              Ingrédients pour : {medicineName}
+            </h3>
+          </div>
           <button
-            onClick={() => setActiveTab('apis')}
-            className={`px-4 py-2 rounded-md text-sm font-medium transition-colors ${
-              activeTab === 'apis'
-                ? 'bg-white text-blue-600 shadow-sm'
-                : 'text-gray-600 hover:text-gray-900'
-            }`}
+            onClick={onClose}
+            className="rounded-full p-2 text-gray-500 hover:bg-gray-100 hover:text-gray-700"
+            aria-label="Fermer"
           >
-            A.P.I. ({apis.length})
-          </button>
-          <button
-            onClick={() => setActiveTab('excipients')}
-            className={`px-4 py-2 rounded-md text-sm font-medium transition-colors ${
-              activeTab === 'excipients'
-                ? 'bg-white text-blue-600 shadow-sm'
-                : 'text-gray-600 hover:text-gray-900'
-            }`}
-          >
-            Excipients ({excipients.length})
+            ✕
           </button>
         </div>
 
-        <div className="max-h-[60vh] overflow-auto border rounded-xl">
-          <table className="min-w-full divide-y divide-gray-200">
-            <thead className="bg-gray-50">
-              <tr>
-                <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Utiliser</th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Nom</th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Dosage</th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Unité</th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Prix/kg</th>
-                {activeTab === 'excipients' && (
-                  <>
-                    <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Fournisseur</th>
-                    <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Pays</th>
-                  </>
-                )}
-              </tr>
-            </thead>
-            <tbody className="bg-white divide-y divide-gray-200">
-              {filteredIngredients.map(item => (
-                <tr key={`${item.type}-${item.id}`}>
-                  <td className="px-4 py-3">
-                    <input 
-                      type="checkbox" 
-                      checked={!!items.find(i => i.id === item.id && i.type === item.type)?.isUsed} 
-                      onChange={() => toggle(item.id, item.type)} 
+        {/* Corps */}
+        <div className="px-6 pb-4 pt-5">
+          {/* Sélecteur d'API avec dosage */}
+          <div className="mb-6">
+            <label className="mb-2 block text-sm font-medium text-gray-700">
+              A.P.I. (Ingrédient Pharmaceutique Actif)
+            </label>
+            <div className="flex flex-col gap-3 md:flex-row md:items-end">
+              <div className="flex-1">
+                <select
+                  className="w-full rounded-lg border px-3 py-2"
+                  value={selectedApiId}
+                  onChange={(e) => setSelectedApiId(e.target.value)}
+                >
+                  <option value="">— Sélectionner un A.P.I. —</option>
+                  {onlyApis.map((a) => (
+                    <option key={a.id} value={a.id}>
+                      {a.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              
+              {selectedApiId && (
+                <>
+                  <div className="w-32">
+                    <label className="mb-1 block text-xs text-gray-600">Dosage</label>
+                    <input
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      className="w-full rounded-lg border px-3 py-2"
+                      value={apiDosage}
+                      onChange={(e) => setApiDosage(Number(e.target.value) || 0)}
+                      placeholder="0"
                     />
-                  </td>
-                  <td className="px-4 py-3 text-sm font-medium text-gray-900">{item.name}</td>
-                  <td className="px-4 py-3 text-sm text-gray-700">
-                    <input 
-                      type="number" 
-                      className="w-28 border rounded-lg px-2 py-1" 
-                      value={Number(items.find(i => i.id === item.id && i.type === item.type)?.dosage ?? item.dosage ?? 0)} 
-                      onChange={(ev) => changeDosage(item.id, item.type, Number(ev.target.value))} 
-                    />
-                  </td>
-                  <td className="px-4 py-3 text-sm text-gray-700">
-                    <select 
-                      className="w-20 border rounded-lg px-2 py-1"
-                      value={items.find(i => i.id === item.id && i.type === item.type)?.unit ?? item.unit ?? 'mg'}
-                      onChange={(ev) => changeUnit(item.id, item.type, ev.target.value)}
+                  </div>
+                  
+                  <div className="w-24">
+                    <label className="mb-1 block text-xs text-gray-600">Unité</label>
+                    <select
+                      className="w-full rounded-lg border px-3 py-2"
+                      value={apiUnit}
+                      onChange={(e) => setApiUnit(e.target.value)}
                     >
-                      <option value="mg">mg</option>
-                      <option value="g">g</option>
-                      <option value="kg">kg</option>
-                      <option value="ml">ml</option>
-                      <option value="l">l</option>
+                      {(["mg", "g", "mL", "%"] as const).map((u) => (
+                        <option key={u} value={u}>
+                          {u}
+                        </option>
+                      ))}
                     </select>
-                  </td>
-                  <td className="px-4 py-3 text-sm text-gray-700">€{Number(item.pricePerKg ?? 0).toFixed(2)}</td>
-                  {activeTab === 'excipients' && (
-                    <>
-                      <td className="px-4 py-3 text-sm text-gray-700">{item.supplier}</td>
-                      <td className="px-4 py-3 text-sm text-gray-700">{item.country}</td>
-                    </>
-                  )}
-                </tr>
-              ))}
-            </tbody>
-          </table>
+                  </div>
+                </>
+              )}
+            </div>
+          </div>
+
+          {/* Onglet Excipients uniquement */}
+          <div className="mb-4">
+            <div className="mb-3 flex items-center justify-between">
+              <h4 className="text-sm font-medium text-gray-700">
+                Excipients ({onlyExcipients.length})
+              </h4>
+              
+              {/* Boutons Sélectionner/Désélectionner tous */}
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const allSelected: Record<string, { dosage: number; unit: string }> = {};
+                    onlyExcipients.forEach(exc => {
+                      allSelected[exc.id] = { dosage: 0, unit: 'mg' };
+                    });
+                    setChosenExcipients(allSelected);
+                  }}
+                  className="rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
+                >
+                  Sélectionner tous
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setChosenExcipients({})}
+                  className="rounded-lg bg-gray-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-gray-500 focus:ring-offset-2"
+                >
+                  Désélectionner tous
+                </button>
+              </div>
+            </div>
+            
+            <div className="rounded-xl border">
+              <div className="grid grid-cols-12 gap-2 border-b bg-gray-50 px-3 py-2 text-xs font-medium text-gray-600">
+                <div className="col-span-1">Utiliser</div>
+                <div className="col-span-3">Nom</div>
+                <div className="col-span-2">Dosage</div>
+                <div className="col-span-1">Unité</div>
+                <div className="col-span-2 text-right">Prix/kg</div>
+                <div className="col-span-2">Fournisseur</div>
+                <div className="col-span-1">Pays</div>
+              </div>
+              <div className="max-h-[38vh] overflow-auto">
+                {onlyExcipients.map((ex) => {
+                  const checked = isExcipientChecked(ex.id);
+                  const current = chosenExcipients[ex.id];
+                  return (
+                    <div key={ex.id} className="grid grid-cols-12 items-center gap-2 px-3 py-2 text-sm">
+                      <div className="col-span-1">
+                        <input
+                          type="checkbox"
+                          className="h-4 w-4"
+                          checked={checked}
+                          onChange={(e) => toggleExcipient(ex, e.target.checked)}
+                          aria-label={`Utiliser ${ex.name}`}
+                        />
+                      </div>
+                      <div className="col-span-3 font-medium">{ex.name}</div>
+                      <div className="col-span-2">
+                        <input
+                          type="number"
+                          step="0.01"
+                          className="w-full rounded-md border px-2 py-1 disabled:bg-gray-100"
+                          value={checked ? current?.dosage ?? 0 : 0}
+                          onChange={(e) =>
+                            updateExcipientField(ex.id, "dosage", e.target.value)
+                          }
+                          disabled={!checked}
+                        />
+                      </div>
+                      <div className="col-span-1">
+                        <select
+                          className="w-full rounded-md border px-2 py-1 disabled:bg-gray-100"
+                          value={checked ? current?.unit ?? ex.unit ?? "mg" : ex.unit ?? "mg"}
+                          onChange={(e) =>
+                            updateExcipientField(ex.id, "unit", e.target.value)
+                          }
+                          disabled={!checked}
+                        >
+                          {(["mg", "g", "mL", "%"] as const).map((u) => (
+                            <option key={u} value={u}>
+                              {u}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                      <div className="col-span-2 text-right">
+                        {ex.pricePerKg ? `${ex.pricePerKg.toLocaleString()} / kg` : "—"}
+                      </div>
+                      <div className="col-span-2">{ex.supplier || "—"}</div>
+                      <div className="col-span-1">{ex.country || "—"}</div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
         </div>
-        
-        <div className="mt-4 flex justify-end gap-3">
-          <button className="px-4 py-2 rounded-lg border" onClick={onClose}>Annuler</button>
-          <button className="px-4 py-2 rounded-lg bg-teal-600 text-white" onClick={save} disabled={saving}>
-            {saving ? 'Enregistrement...' : 'Enregistrer'}
+
+        {/* Footer */}
+        <div className="flex items-center justify-end gap-3 border-t px-6 py-4">
+          <button
+            className="rounded-lg border px-4 py-2 text-gray-700 hover:bg-gray-50"
+            onClick={onClose}
+          >
+            Annuler
+          </button>
+          <button
+            className="rounded-lg bg-emerald-600 px-4 py-2 font-medium text-white hover:bg-emerald-700"
+            onClick={handleSave}
+          >
+            Enregistrer
           </button>
         </div>
       </div>
