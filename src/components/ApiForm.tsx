@@ -3,7 +3,7 @@ import { useData } from '../contexts/DataContext';
 import { X } from 'lucide-react';
 
 interface ApiFormProps {
-  api?: { id: string; name: string; dosage?: number; unit?: string } | null;
+  api?: { id: string; name: string; dosage?: number; unit?: string; pricePerKg?: number } | null;
   onClose: () => void;
 }
 
@@ -13,6 +13,7 @@ const ApiForm: React.FC<ApiFormProps> = ({ api, onClose }) => {
     name: api?.name || '',
     dosage: api?.dosage ?? 0,
     unit: api?.unit || 'mg',
+    pricePerKg: api?.pricePerKg ?? 0,
   });
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -27,7 +28,7 @@ const ApiForm: React.FC<ApiFormProps> = ({ api, onClose }) => {
 
   return (
     <div className="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-50">
-      <div className="relative top-20 mx-auto p-5 border w-full max-w-md shadow-lg rounded-md bg-white">
+      <div className="relative top-20 mx-auto p-5 border w-full max-w-lg shadow-lg rounded-md bg-white">
         <div className="flex items-center justify-between mb-4">
           <h3 className="text-lg font-medium text-gray-900">
             {api?.id ? 'Modifier l\'API' : 'Ajouter une API'}
@@ -67,6 +68,19 @@ const ApiForm: React.FC<ApiFormProps> = ({ api, onClose }) => {
                 <option value="g">g</option>
               </select>
             </div>
+          </div>
+          
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Prix par kg (€)</label>
+            <input
+              type="number"
+              step="0.01"
+              min="0"
+              value={formData.pricePerKg}
+              onChange={(e) => setFormData({ ...formData, pricePerKg: Number(e.target.value) })}
+              className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-teal-500 focus:border-transparent"
+              placeholder="0.00"
+            />
           </div>
 
           <div className="flex justify-end gap-3 pt-4 border-t">

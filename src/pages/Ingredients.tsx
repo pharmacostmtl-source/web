@@ -11,7 +11,7 @@ const Ingredients: React.FC = () => {
   const [showForm, setShowForm] = useState(false);
   const [editingIngredient, setEditingIngredient] = useState<Excipient | null>(null);
   const [showApiForm, setShowApiForm] = useState(false);
-  const [editingApi, setEditingApi] = useState<{id: string; name: string; dosage?: number; unit?: string} | null>(null);
+  const [editingApi, setEditingApi] = useState<{id: string; name: string; dosage?: number; unit?: string; pricePerKg?: number} | null>(null);
 
   const list = tab === 'api' ? (apis as any[]) : (excipients as any[]);
   const filteredIngredients = (list || []).filter((item) => {
@@ -30,7 +30,7 @@ const Ingredients: React.FC = () => {
     setShowForm(true);
   };
   const handleEditApi = (api: Api) => {
-    setEditingApi({ id: api.id, name: api.name, dosage: api.dosage, unit: api.unit });
+    setEditingApi({ id: api.id, name: api.name, dosage: api.dosage, unit: api.unit, pricePerKg: api.pricePerKg });
     setShowApiForm(true);
   };
 
@@ -96,7 +96,7 @@ const Ingredients: React.FC = () => {
               <tr>
                 <th className="px-6 py-4 text-left text-xs font-bold text-gray-600 uppercase tracking-wider">{tab==='api' ? 'API' : 'Ingrédient'}</th>
                 <th className="px-6 py-4 text-left text-xs font-bold text-gray-600 uppercase tracking-wider">Dosage</th>
-                <th className="px-6 py-4 text-left text-xs font-bold text-gray-600 uppercase tracking-wider">{tab==='api' ? '—' : 'Prix/kg'}</th>
+                <th className="px-6 py-4 text-left text-xs font-bold text-gray-600 uppercase tracking-wider">Prix/kg</th>
                 <th className="px-6 py-4 text-left text-xs font-bold text-gray-600 uppercase tracking-wider">{tab==='api' ? '—' : 'Fournisseur'}</th>
                 <th className="px-6 py-4 text-left text-xs font-bold text-gray-600 uppercase tracking-wider">{tab==='api' ? '—' : 'Pays'}</th>
                 <th className="px-6 py-4 text-left text-xs font-bold text-gray-600 uppercase tracking-wider">
@@ -115,9 +115,11 @@ const Ingredients: React.FC = () => {
                   <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
                     {ingredient.dosage ?? 0} {ingredient.unit || ''}
                   </td>
+                  <td className="px-6 py-4 whitespace-nowrap text-sm font-bold text-gray-900">
+                    €{Number(ingredient.pricePerKg ?? 0).toFixed(2)}
+                  </td>
                   {tab==='api' ? <td className="px-6 py-4" /> : (
                     <>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm font-bold text-gray-900">€{Number(ingredient.pricePerKg ?? 0).toFixed(2)}</td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">{ingredient.supplier}</td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">{ingredient.country}</td>
                     </>

@@ -78,16 +78,19 @@ const MedicineExcipientsModal: React.FC<Props> = ({
     country: api.country
   })), [apis]);
   
-  const onlyExcipients = useMemo(() => excipients.map(exc => ({
-    id: exc.id,
-    name: exc.name,
-    type: 'excipient' as const,
-    dosage: exc.dosage || 0,
-    unit: exc.unit || 'mg',
-    pricePerKg: exc.pricePerKg,
-    supplier: exc.supplier,
-    country: exc.country
-  })), [excipients]);
+  const onlyExcipients = useMemo(() => {
+    console.log('🔍 Modal - Excipients reçus:', excipients);
+    return excipients.map(exc => ({
+      id: exc.id,
+      name: exc.name,
+      type: 'excipient' as const,
+      dosage: exc.dosage || 0,
+      unit: exc.unit || 'mg',
+      pricePerKg: exc.pricePerKg,
+      supplier: exc.supplier,
+      country: exc.country
+    }));
+  }, [excipients]);
 
   const isExcipientChecked = (id: string) => id in chosenExcipients;
 
@@ -186,7 +189,7 @@ const MedicineExcipientsModal: React.FC<Props> = ({
                   <option value="">— Sélectionner un A.P.I. —</option>
                   {onlyApis.map((a) => (
                     <option key={a.id} value={a.id}>
-                      {a.name}
+                      {a.name} {a.pricePerKg ? `(€${a.pricePerKg.toLocaleString()}/kg)` : ''}
                     </option>
                   ))}
                 </select>
@@ -220,6 +223,19 @@ const MedicineExcipientsModal: React.FC<Props> = ({
                         </option>
                       ))}
                     </select>
+                  </div>
+                  
+                  {/* Affichage du prix de l'API sélectionnée */}
+                  <div className="w-32">
+                    <label className="mb-1 block text-xs text-gray-600">Prix/kg</label>
+                    <div className="px-3 py-2 bg-gray-50 rounded-lg border text-sm font-medium text-gray-700">
+                      {(() => {
+                        const selectedApi = onlyApis.find(a => a.id === selectedApiId);
+                        return selectedApi?.pricePerKg 
+                          ? `€${selectedApi.pricePerKg.toLocaleString()}/kg`
+                          : '€0.00/kg';
+                      })()}
+                    </div>
                   </div>
                 </>
               )}
@@ -313,7 +329,9 @@ const MedicineExcipientsModal: React.FC<Props> = ({
                         </select>
                       </div>
                       <div className="col-span-2 text-right">
-                        {ex.pricePerKg ? `${ex.pricePerKg.toLocaleString()} / kg` : "—"}
+                        {ex.pricePerKg !== undefined && ex.pricePerKg !== null 
+                          ? `${ex.pricePerKg.toLocaleString()} / kg` 
+                          : "—"}
                       </div>
                       <div className="col-span-2">{ex.supplier || "—"}</div>
                       <div className="col-span-1">{ex.country || "—"}</div>

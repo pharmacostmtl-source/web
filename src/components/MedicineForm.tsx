@@ -110,18 +110,6 @@ const MedicineForm: React.FC<MedicineFormProps> = ({ medicine, onClose }) => {
             </div>
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">
-                Pays de fabrication
-              </label>
-              <input
-                type="text"
-                value={formData.manufacturingCountry}
-                onChange={(e) => setFormData({ ...formData, manufacturingCountry: e.target.value })}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                required
-              />
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
                 Prix (€)
               </label>
               <input
@@ -135,7 +123,7 @@ const MedicineForm: React.FC<MedicineFormProps> = ({ medicine, onClose }) => {
             </div>
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">
-                Stock
+                Quantité
               </label>
               <input
                 type="number"
