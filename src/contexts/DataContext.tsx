@@ -41,10 +41,22 @@ export interface Medicine {
 export interface IndirectCost {
   id: string;
   name: string;
-  value: number;
-  unit: string;
-  description: string;
+  value: number; // Valeur en Euro
+  valueCFA: number; // Valeur en CFA
+  description?: string; // Optionnel maintenant
   category: string;
+}
+
+export interface DirectCost {
+  id: string;
+  medicineId: string;
+  medicineName: string;
+  apiCost: number;
+  excipientsCost: number;
+  totalCost: number;
+  unit: string;
+  createdAt: Date;
+  updatedAt: Date;
 }
 
 interface DataContextType {
@@ -52,6 +64,7 @@ interface DataContextType {
   apis: Api[];
   excipients: Excipient[];
   indirectCosts: IndirectCost[];
+  directCosts: DirectCost[];
   loading: boolean;
   error: string | null;
   addMedicine: (medicine: Omit<Medicine, 'id' | 'createdAt'>) => Promise<void>;
@@ -68,6 +81,9 @@ interface DataContextType {
   addIndirectCost: (cost: Omit<IndirectCost, 'id'>) => Promise<void>;
   updateIndirectCost: (id: string, cost: Partial<IndirectCost>) => Promise<void>;
   deleteIndirectCost: (id: string) => Promise<void>;
+  addDirectCost: (cost: Omit<DirectCost, 'id' | 'createdAt' | 'updatedAt'>) => Promise<void>;
+  updateDirectCost: (id: string, cost: Partial<DirectCost>) => Promise<void>;
+  deleteDirectCost: (id: string) => Promise<void>;
   calculateUnitCost: (medicineId: string, quantity: number) => number;
   loadAllData: () => Promise<void>;
 }
@@ -91,6 +107,7 @@ export const DataProvider: React.FC<DataProviderProps> = ({ children }) => {
   const [apis, setApis] = useState<Api[]>([]);
   const [excipients, setExcipients] = useState<Excipient[]>([]);
   const [indirectCosts, setIndirectCosts] = useState<IndirectCost[]>([]);
+  const [directCosts, setDirectCosts] = useState<DirectCost[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -103,65 +120,64 @@ export const DataProvider: React.FC<DataProviderProps> = ({ children }) => {
     try {
       setLoading(true);
       setError(null);
-      
-      console.log('🔄 DataContext - Chargement des données...');
-      
-      const [medicinesData, apisData, excipientsData, indirectCostsData] = await Promise.all([
-        apiService.getMedicines(),
-        apiService.getApis(),
-        apiService.getExcipients(),
-        apiService.getIndirectCosts()
-      ]);
-      
-      console.log('🔄 DataContext - APIs reçues:', apisData);
-      console.log('🔄 DataContext - Excipients reçus:', excipientsData);
-      
+
+      // Charger tous les médicaments
+      const medicinesData = await apiService.getMedicines();
       setMedicines(medicinesData.map((m: any) => ({
-        id: m.id?.toString?.() || String(m.id),
-        name: m.name || '',
-        genericName: m.generic_name || '',
-        atcCode: m.atc_code || '',
-        manufacturingCountry: m.manufacturing_country || '',
-        status: m.status || 'active',
-        price: Number(m.price ?? 0),
-        stock: Number(m.stock ?? 0),
-        apis: [],
-        excipients: [],
-        createdAt: m.created_at ? new Date(m.created_at) : undefined,
+        ...m,
+        id: m.id.toString()
       })));
-      
+
+      // Charger toutes les APIs
+      const apisData = await apiService.getApis();
       setApis(apisData.map((a: any) => ({
+        ...a,
         id: a.id.toString(),
-        name: a.name || '',
-        dosage: a.dosage ?? undefined,
-        unit: a.unit || 'mg',
-        pricePerKg: a.price_per_kg ?? 0,
+        pricePerKg: Number(a.price_per_kg ?? 0),
         supplier: a.supplier || '',
-        country: a.country || '',
-        type: 'api'
+        country: a.country || ''
       })));
-      
+
+      // Charger tous les excipients
+      const excipientsData = await apiService.getExcipients();
       setExcipients(excipientsData.map((e: any) => ({
-        id: e.id?.toString?.() || String(e.id),
-        name: e.name || '',
+        ...e,
+        id: e.id.toString(),
         pricePerKg: Number(e.price_per_kg ?? 0),
         supplier: e.supplier || '',
         country: e.country || '',
-        dosage: e.dosage ?? undefined,
-        unit: e.unit || 'mg',
-        isUsed: Boolean(e.is_used),
-        type: 'excipient'
+        isUsed: Boolean(e.is_used)
       })));
-      
+
+      // Charger tous les coûts indirects
+      const indirectCostsData = await apiService.getIndirectCosts();
       setIndirectCosts(indirectCostsData.map((c: any) => ({
-        ...c,
-        id: c.id.toString()
+        id: c.id.toString(),
+        name: c.name || '',
+        value: Number(c.value ?? 0),
+        valueCFA: Number(c.value_cfa ?? 0),
+        description: c.description || '',
+        category: c.category || 'fixed'
       })));
-      
-      console.log('🔄 DataContext - Données chargées avec succès');
+
+      // Charger tous les coûts directs
+      const directCostsData = await apiService.getDirectCosts();
+      setDirectCosts(directCostsData.map((c: any) => ({
+        id: c.id.toString(),
+        medicineId: c.medicine_id.toString(),
+        medicineName: c.medicine_name || '',
+        apiCost: Number(c.api_cost ?? 0),
+        excipientsCost: Number(c.excipients_cost ?? 0),
+        totalCost: Number(c.total_cost ?? 0),
+        unit: c.unit || '€/unité',
+        createdAt: new Date(c.created_at),
+        updatedAt: new Date(c.updated_at)
+      })));
+
+      console.log('✅ Toutes les données chargées avec succès');
     } catch (err) {
+      console.error('❌ Erreur lors du chargement des données:', err);
       setError('Erreur lors du chargement des données');
-      console.error('Error loading data:', err);
     } finally {
       setLoading(false);
     }
@@ -225,8 +241,13 @@ export const DataProvider: React.FC<DataProviderProps> = ({ children }) => {
 
   const updateApi = async (id: string, api: Partial<Api>) => {
     try {
+      console.log('🔄 DataContext - Mise à jour API:', { id, api });
+      console.log('🔄 DataContext - Données envoyées au serveur:', api);
       await apiService.updateApi(id, api);
+      console.log('🔄 DataContext - API mise à jour côté serveur, rechargement des données...');
       await loadAllData();
+      console.log('🔄 DataContext - Données rechargées après mise à jour API');
+      console.log('🔄 DataContext - APIs après rechargement:', apis);
     } catch (err) {
       setError('Erreur lors de la modification de l\'API');
       throw err;
@@ -317,7 +338,37 @@ export const DataProvider: React.FC<DataProviderProps> = ({ children }) => {
       await apiService.deleteIndirectCost(id);
       await loadAllData();
     } catch (err) {
-      setError('Erreur lors de la suppression de la charge indirecte');
+      setError('Erreur lors de la suppression du coût indirect');
+      throw err;
+    }
+  };
+
+  const addDirectCost = async (cost: Omit<DirectCost, 'id' | 'createdAt' | 'updatedAt'>) => {
+    try {
+      await apiService.createDirectCost(cost);
+      await loadAllData();
+    } catch (err) {
+      setError('Erreur lors de l\'ajout du coût direct');
+      throw err;
+    }
+  };
+
+  const updateDirectCost = async (id: string, cost: Partial<DirectCost>) => {
+    try {
+      await apiService.updateDirectCost(id, cost);
+      await loadAllData();
+    } catch (err) {
+      setError('Erreur lors de la modification du coût direct');
+      throw err;
+    }
+  };
+
+  const deleteDirectCost = async (id: string) => {
+    try {
+      await apiService.deleteDirectCost(id);
+      await loadAllData();
+    } catch (err) {
+      setError('Erreur lors de la suppression du coût direct');
       throw err;
     }
   };
@@ -327,16 +378,16 @@ export const DataProvider: React.FC<DataProviderProps> = ({ children }) => {
     if (!medicine) return 0;
 
     // Coût des APIs
-    const apiCost = medicine.apis.reduce((total, api) => {
-      const costPerMg = api.pricePerKg / 1000000;
+    const apiCost = (medicine.apis || []).reduce((total, api) => {
+      const costPerMg = (api.pricePerKg || 0) / 1000000;
       return total + ((api.dosage || 0) * costPerMg);
     }, 0);
 
     // Coût des excipients utilisés
-    const excipientCost = medicine.excipients
+    const excipientCost = (medicine.excipients || [])
       .filter(exc => exc.isUsed)
       .reduce((total, excipient) => {
-        const costPerMg = excipient.pricePerKg / 1000000;
+        const costPerMg = (excipient.pricePerKg || 0) / 1000000;
         return total + ((excipient.dosage || 0) * costPerMg);
       }, 0);
 
@@ -355,6 +406,7 @@ export const DataProvider: React.FC<DataProviderProps> = ({ children }) => {
         apis,
         excipients,
         indirectCosts,
+        directCosts,
         loading,
         error,
         addMedicine,
@@ -369,6 +421,9 @@ export const DataProvider: React.FC<DataProviderProps> = ({ children }) => {
         addIndirectCost,
         updateIndirectCost,
         deleteIndirectCost,
+        addDirectCost,
+        updateDirectCost,
+        deleteDirectCost,
         calculateUnitCost,
         loadAllData,
         getMedicineExcipients,

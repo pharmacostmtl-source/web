@@ -42,6 +42,20 @@ const IngredientForm: React.FC<IngredientFormProps> = ({ ingredient, onClose }) 
     onClose();
   };
 
+  // Sélectionner automatiquement le texte au clic
+  const handleInputClick = (e: React.MouseEvent<HTMLInputElement>) => {
+    (e.target as HTMLInputElement).select();
+  };
+
+  // Focus automatique sur le premier champ au montage
+  React.useEffect(() => {
+    const firstInput = document.querySelector('input[type="text"]') as HTMLInputElement;
+    if (firstInput) {
+      firstInput.focus();
+      firstInput.select();
+    }
+  }, []);
+
   const handleChange = (field: keyof typeof formData, value: any) => {
     setFormData({ ...formData, [field]: value });
   };
@@ -71,8 +85,10 @@ const IngredientForm: React.FC<IngredientFormProps> = ({ ingredient, onClose }) 
                 type="text"
                 value={formData.name}
                 onChange={(e) => handleChange('name', e.target.value)}
+                onClick={handleInputClick}
                 className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-green-500 focus:border-transparent"
                 required
+                placeholder="Nom de l'ingrédient"
               />
             </div>
             <div>
@@ -84,8 +100,10 @@ const IngredientForm: React.FC<IngredientFormProps> = ({ ingredient, onClose }) 
                   type="number"
                   value={formData.dosage}
                   onChange={(e) => handleChange('dosage', Number(e.target.value))}
+                  onClick={handleInputClick}
                   className="w-full px-3 py-2 border border-gray-300 rounded-l-md focus:ring-2 focus:ring-green-500 focus:border-transparent"
                   required
+                  placeholder="Dosage"
                 />
                 <select
                   value={formData.unit}
@@ -107,8 +125,10 @@ const IngredientForm: React.FC<IngredientFormProps> = ({ ingredient, onClose }) 
                 step="0.01"
                 value={formData.pricePerKg}
                 onChange={(e) => handleChange('pricePerKg', Number(e.target.value))}
+                onClick={handleInputClick}
                 className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-green-500 focus:border-transparent"
                 required
+                placeholder="Prix par kg"
               />
             </div>
             <div>
@@ -119,8 +139,10 @@ const IngredientForm: React.FC<IngredientFormProps> = ({ ingredient, onClose }) 
                 type="text"
                 value={formData.supplier}
                 onChange={(e) => handleChange('supplier', e.target.value)}
+                onClick={handleInputClick}
                 className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-green-500 focus:border-transparent"
                 
+                placeholder="Fournisseur"
               />
             </div>
             <div className="md:col-span-2">
@@ -131,8 +153,10 @@ const IngredientForm: React.FC<IngredientFormProps> = ({ ingredient, onClose }) 
                 type="text"
                 value={formData.country}
                 onChange={(e) => handleChange('country', e.target.value)}
+                onClick={handleInputClick}
                 className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-green-500 focus:border-transparent"
                 
+                placeholder="Pays d'origine"
               />
             </div>
           </div>

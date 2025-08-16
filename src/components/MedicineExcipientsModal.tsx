@@ -27,7 +27,7 @@ const MedicineExcipientsModal: React.FC<Props> = ({
   medicineName,
   onClose,
 }) => {
-  const { getMedicineExcipients, setMedicineExcipients, apis, excipients } = useData();
+  const { getMedicineExcipients, setMedicineExcipients, addDirectCost, apis, excipients, directCosts, updateDirectCost } = useData();
   
   // API sélectionné (unique dans la majorité des cas)
   const [selectedApiId, setSelectedApiId] = useState<string>("");
@@ -131,6 +131,8 @@ const MedicineExcipientsModal: React.FC<Props> = ({
 
   const handleSave = async () => {
     try {
+      console.log('🔄 Début de la sauvegarde...');
+      
       const selected = [
         ...(selectedApiId ? [{ 
           id: selectedApiId, 
@@ -146,10 +148,80 @@ const MedicineExcipientsModal: React.FC<Props> = ({
         }))
       ];
       
+      console.log('📝 Ingrédients sélectionnés:', selected);
+      
+      // Sauvegarder les ingrédients du médicament
+      console.log('💾 Sauvegarde des ingrédients...');
       await setMedicineExcipients(medicineId, selected as any);
+      console.log('✅ Ingrédients sauvegardés');
+      
+      // Calculer le coût total des ingrédients
+      let apiCost = 0;
+      let excipientsCost = 0;
+      
+      // Coût de l'API
+      if (selectedApiId) {
+        const selectedApi = onlyApis.find(a => a.id === selectedApiId);
+        if (selectedApi && selectedApi.pricePerKg) {
+          // Convertir le dosage en kg pour le calcul
+          const dosageInKg = apiDosage / 1000; // mg -> kg
+          apiCost = selectedApi.pricePerKg * dosageInKg;
+          console.log(`💰 Coût API: ${apiCost}€ (${selectedApi.pricePerKg}€/kg × ${dosageInKg}kg)`);
+        }
+      }
+      
+      // Coût des excipients
+      Object.entries(chosenExcipients).forEach(([id, v]) => {
+        const excipient = onlyExcipients.find(e => e.id === id);
+        if (excipient && excipient.pricePerKg) {
+          // Convertir le dosage en kg pour le calcul
+          const dosageInKg = v.dosage / 1000; // mg -> kg
+          excipientsCost += excipient.pricePerKg * dosageInKg;
+          console.log(`💰 Coût ${excipient.name}: ${excipient.pricePerKg * dosageInKg}€`);
+        }
+      });
+      
+      const totalCost = apiCost + excipientsCost;
+      console.log(`💰 Coût total: ${totalCost}€ (API: ${apiCost}€ + Excipients: ${excipientsCost}€)`);
+      
+      // Vérifier si le médicament existe déjà dans les coûts directs
+      if (totalCost > 0) {
+        const existingCost = directCosts.find(cost => cost.medicineId === medicineId);
+        
+        if (existingCost) {
+          // Mettre à jour le coût existant
+          console.log('🔄 Mise à jour du coût existant...');
+          await updateDirectCost(existingCost.id, {
+            apiCost,
+            excipientsCost,
+            totalCost,
+            unit: '€/unité'
+          });
+          console.log('✅ Coût mis à jour');
+        } else {
+          // Ajouter un nouveau coût direct
+          console.log('➕ Ajout d\'un nouveau coût direct...');
+          await addDirectCost({
+            medicineId,
+            medicineName,
+            apiCost,
+            excipientsCost,
+            totalCost,
+            unit: '€/unité'
+          });
+          console.log('✅ Nouveau coût ajouté');
+        }
+      } else {
+        console.log('⚠️ Aucun coût à enregistrer (total = 0)');
+      }
+      
+      console.log('🎉 Sauvegarde terminée avec succès');
       onClose();
     } catch (error) {
-      console.error('Erreur lors de la sauvegarde:', error);
+      console.error('❌ Erreur lors de la sauvegarde:', error);
+      // Afficher l'erreur à l'utilisateur
+      const errorMessage = error instanceof Error ? error.message : 'Erreur inconnue';
+      alert(`Erreur lors de la sauvegarde: ${errorMessage}`);
     }
   };
 
@@ -355,7 +427,7 @@ const MedicineExcipientsModal: React.FC<Props> = ({
             className="rounded-lg bg-emerald-600 px-4 py-2 font-medium text-white hover:bg-emerald-700"
             onClick={handleSave}
           >
-            Enregistrer
+            {directCosts.find(cost => cost.medicineId === medicineId) ? 'Mettre à jour' : 'Enregistrer'}
           </button>
         </div>
       </div>

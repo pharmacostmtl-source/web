@@ -7,6 +7,7 @@ import Layout from './components/Layout';
 import Dashboard from './pages/Dashboard';
 import Medicines from './pages/Medicines';
 import Ingredients from './pages/Ingredients';
+import Production from './pages/Production';
 import Costs from './pages/Costs';
 import CostCalculation from './pages/CostCalculation';
 import Settings from './pages/Settings';
@@ -25,6 +26,7 @@ function AppContent() {
           <Route path="/" element={<Dashboard />} />
           <Route path="/medicines" element={<Medicines />} />
           <Route path="/ingredients" element={<Ingredients />} />
+          <Route path="/dosage" element={<Production />} />
           <Route path="/costs" element={<Costs />} />
           <Route path="/calculation" element={<CostCalculation />} />
           <Route path="/settings" element={<Settings />} />

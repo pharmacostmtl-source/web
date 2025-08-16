@@ -64,9 +64,19 @@ class ApiService {
   }
 
   async updateApi(id: string, api: any) {
+    // Convertir les noms de champs pour correspondre au serveur
+    const serverData = {
+      name: api.name,
+      dosage: api.dosage,
+      unit: api.unit,
+      price_per_kg: api.pricePerKg, // Convertir camelCase en snake_case
+      supplier: api.supplier,
+      country: api.country
+    };
+    
     return this.request(`/apis/${id}`, {
       method: 'PUT',
-      body: JSON.stringify(api),
+      body: JSON.stringify(serverData),
     });
   }
 
@@ -100,9 +110,20 @@ class ApiService {
   }
 
   async updateExcipient(id: string, excipient: any) {
+    // Convertir les noms de champs pour correspondre au serveur
+    const serverData = {
+      name: excipient.name,
+      price_per_kg: excipient.pricePerKg, // Convertir camelCase en snake_case
+      supplier: excipient.supplier,
+      country: excipient.country,
+      dosage: excipient.dosage,
+      unit: excipient.unit,
+      is_used: excipient.isUsed
+    };
+    
     return this.request(`/excipients/${id}`, {
       method: 'PUT',
-      body: JSON.stringify(excipient),
+      body: JSON.stringify(serverData),
     });
   }
 
@@ -118,21 +139,84 @@ class ApiService {
   }
 
   async createIndirectCost(cost: any) {
+    // Convertir les noms de champs pour correspondre au serveur
+    const serverData = {
+      name: cost.name,
+      value: cost.value, // Valeur en Euro
+      value_cfa: cost.valueCFA, // Valeur en CFA
+      description: cost.description || '',
+      category: cost.category
+    };
+    
     return this.request('/indirect-costs', {
       method: 'POST',
-      body: JSON.stringify(cost),
+      body: JSON.stringify(serverData),
     });
   }
 
   async updateIndirectCost(id: string, cost: any) {
+    // Convertir les noms de champs pour correspondre au serveur
+    const serverData = {
+      name: cost.name,
+      value: cost.value, // Valeur en Euro
+      value_cfa: cost.valueCFA, // Valeur en CFA
+      description: cost.description || '',
+      category: cost.category
+    };
+    
     return this.request(`/indirect-costs/${id}`, {
       method: 'PUT',
-      body: JSON.stringify(cost),
+      body: JSON.stringify(serverData),
     });
   }
 
   async deleteIndirectCost(id: string) {
     return this.request(`/indirect-costs/${id}`, {
+      method: 'DELETE',
+    });
+  }
+
+  // Direct Costs API
+  async getDirectCosts() {
+    return this.request('/direct-costs');
+  }
+
+  async createDirectCost(cost: any) {
+    // Convertir les noms de champs pour correspondre au serveur
+    const serverData = {
+      medicine_id: cost.medicineId,
+      medicine_name: cost.medicineName,
+      api_cost: cost.apiCost,
+      excipients_cost: cost.excipientsCost,
+      total_cost: cost.totalCost,
+      unit: cost.unit
+    };
+    
+    return this.request('/direct-costs', {
+      method: 'POST',
+      body: JSON.stringify(serverData),
+    });
+  }
+
+  async updateDirectCost(id: string, cost: any) {
+    // Convertir les noms de champs pour correspondre au serveur
+    const serverData = {
+      medicine_id: cost.medicineId,
+      medicine_name: cost.medicineName,
+      api_cost: cost.apiCost,
+      excipients_cost: cost.excipientsCost,
+      total_cost: cost.totalCost,
+      unit: cost.unit
+    };
+    
+    return this.request(`/direct-costs/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(serverData),
+    });
+  }
+
+  async deleteDirectCost(id: string) {
+    return this.request(`/direct-costs/${id}`, {
       method: 'DELETE',
     });
   }

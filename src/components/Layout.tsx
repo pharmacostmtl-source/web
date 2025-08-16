@@ -12,6 +12,7 @@ const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
     { name: 'Dashboard', href: '/', icon: Home },
     { name: 'Médicaments', href: '/medicines', icon: Pill },
     { name: 'Ingrédients', href: '/ingredients', icon: Flask },
+           { name: 'Production', href: '/dosage', icon: Calculator },
     { name: 'Coûts', href: '/costs', icon: DollarSign },
     { name: 'Calcul', href: '/calculation', icon: Calculator },
     { name: 'Paramètres', href: '/settings', icon: Settings },

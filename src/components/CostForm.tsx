@@ -13,7 +13,7 @@ const CostForm: React.FC<CostFormProps> = ({ cost, onClose }) => {
     category: cost?.category || 'fixed' as const,
     name: cost?.name || '',
     value: cost?.value || 0,
-    unit: cost?.unit || 'EUR',
+    valueCFA: cost?.valueCFA || 0,
     description: cost?.description || ''
   });
 
@@ -37,15 +37,6 @@ const CostForm: React.FC<CostFormProps> = ({ cost, onClose }) => {
     { value: 'packaging', label: 'Conditionnement' },
     { value: 'quality', label: 'Contrôle Qualité' },
     { value: 'regulatory', label: 'Réglementaire' }
-  ];
-
-  const unitOptions = [
-    { value: 'EUR', label: 'EUR' },
-    { value: 'EUR/jour', label: 'EUR/jour' },
-    { value: 'EUR/unité', label: 'EUR/unité' },
-    { value: 'EUR/lot', label: 'EUR/lot' },
-    { value: 'EUR/kg', label: 'EUR/kg' },
-    { value: 'EUR/an', label: 'EUR/an' }
   ];
 
   return (
@@ -96,7 +87,7 @@ const CostForm: React.FC<CostFormProps> = ({ cost, onClose }) => {
             </div>
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">
-                Valeur
+                Valeur (€)
               </label>
               <input
                 type="number"
@@ -109,31 +100,26 @@ const CostForm: React.FC<CostFormProps> = ({ cost, onClose }) => {
             </div>
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">
-                Unité
+                Valeur en CFA
               </label>
-              <select
-                value={formData.unit}
-                onChange={(e) => handleChange('unit', e.target.value)}
+              <input
+                type="number"
+                step="0.01"
+                value={formData.valueCFA}
+                onChange={(e) => handleChange('valueCFA', Number(e.target.value))}
                 className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-orange-500 focus:border-transparent"
                 required
-              >
-                {unitOptions.map(option => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
-              </select>
+              />
             </div>
             <div className="md:col-span-2">
               <label className="block text-sm font-medium text-gray-700 mb-1">
-                Description
+                Description (optionnel)
               </label>
               <textarea
                 value={formData.description}
                 onChange={(e) => handleChange('description', e.target.value)}
                 rows={3}
                 className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-orange-500 focus:border-transparent"
-                required
               />
             </div>
           </div>

@@ -26,6 +26,20 @@ const ApiForm: React.FC<ApiFormProps> = ({ api, onClose }) => {
     onClose();
   };
 
+  // Sélectionner automatiquement le texte au clic
+  const handleInputClick = (e: React.MouseEvent<HTMLInputElement>) => {
+    (e.target as HTMLInputElement).select();
+  };
+
+  // Focus automatique sur le premier champ au montage
+  React.useEffect(() => {
+    const firstInput = document.querySelector('input[type="text"]') as HTMLInputElement;
+    if (firstInput) {
+      firstInput.focus();
+      firstInput.select();
+    }
+  }, []);
+
   return (
     <div className="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-50">
       <div className="relative top-20 mx-auto p-5 border w-full max-w-lg shadow-lg rounded-md bg-white">
@@ -45,7 +59,9 @@ const ApiForm: React.FC<ApiFormProps> = ({ api, onClose }) => {
               type="text"
               value={formData.name}
               onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+              onClick={handleInputClick}
               className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-teal-500 focus:border-transparent"
+              placeholder="Ex: Paracétamol, Amoxicilline..."
               required
             />
           </div>
@@ -56,7 +72,11 @@ const ApiForm: React.FC<ApiFormProps> = ({ api, onClose }) => {
                 type="number"
                 value={formData.dosage}
                 onChange={(e) => setFormData({ ...formData, dosage: Number(e.target.value) })}
+                onClick={handleInputClick}
                 className="w-full px-3 py-2 border border-gray-300 rounded-l-md focus:ring-2 focus:ring-teal-500 focus:border-transparent"
+                placeholder="0"
+                min="0"
+                step="0.01"
                 required
               />
               <select
@@ -78,6 +98,7 @@ const ApiForm: React.FC<ApiFormProps> = ({ api, onClose }) => {
               min="0"
               value={formData.pricePerKg}
               onChange={(e) => setFormData({ ...formData, pricePerKg: Number(e.target.value) })}
+              onClick={handleInputClick}
               className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-teal-500 focus:border-transparent"
               placeholder="0.00"
             />

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useData, Excipient, Api } from '../contexts/DataContext';
 import { Plus, Edit2, Trash2, Search } from 'lucide-react';
 import IngredientForm from '../components/IngredientForm';
@@ -12,8 +12,19 @@ const Ingredients: React.FC = () => {
   const [editingIngredient, setEditingIngredient] = useState<Excipient | null>(null);
   const [showApiForm, setShowApiForm] = useState(false);
   const [editingApi, setEditingApi] = useState<{id: string; name: string; dosage?: number; unit?: string; pricePerKg?: number} | null>(null);
+  const [localApis, setLocalApis] = useState<Api[]>([]);
+  const [localExcipients, setLocalExcipients] = useState<Excipient[]>([]);
 
-  const list = tab === 'api' ? (apis as any[]) : (excipients as any[]);
+  // Synchroniser les données locales avec le contexte
+  useEffect(() => {
+    setLocalApis(apis);
+  }, [apis]);
+
+  useEffect(() => {
+    setLocalExcipients(excipients);
+  }, [excipients]);
+
+  const list = tab === 'api' ? (localApis as any[]) : (localExcipients as any[]);
   const filteredIngredients = (list || []).filter((item) => {
     const query = (searchTerm || '').toLowerCase();
     const name = (item.name || '').toLowerCase();
@@ -24,6 +35,11 @@ const Ingredients: React.FC = () => {
     const country = (item.country || '').toLowerCase();
     return name.includes(query) || supplier.includes(query) || country.includes(query);
   });
+  
+  // Forcer le re-rendu quand refreshKey change
+  useEffect(() => {
+    // Cet effet se déclenche à chaque changement de refreshKey
+  }, []);
 
   const handleEdit = (ingredient: Excipient) => {
     setEditingIngredient(ingredient);
@@ -47,6 +63,13 @@ const Ingredients: React.FC = () => {
   const handleCloseForm = () => {
     setShowForm(false);
     setEditingIngredient(null);
+  };
+
+  const handleCloseApiForm = () => {
+    setShowApiForm(false);
+    setEditingApi(null);
+    // Forcer la synchronisation des données locales
+    setLocalApis([...apis]);
   };
 
   return (
@@ -155,7 +178,7 @@ const Ingredients: React.FC = () => {
         />
       )}
       {showApiForm && tab==='api' && (
-        <ApiForm api={editingApi} onClose={() => { setShowApiForm(false); setEditingApi(null); }} />
+        <ApiForm api={editingApi} onClose={handleCloseApiForm} />
       )}
     </div>
   );
