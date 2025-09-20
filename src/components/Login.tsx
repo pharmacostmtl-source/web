@@ -110,9 +110,10 @@ const Login: React.FC = () => {
           </form>
 
           <div className="mt-6 p-4 bg-gradient-to-r from-teal-50 to-blue-50 rounded-xl border border-teal-100">
-            <p className="text-sm text-gray-600 mb-2">Compte de démonstration :</p>
-            <p className="text-sm"><strong className="text-teal-700">Email:</strong> admin@pharma.com</p>
-            <p className="text-sm"><strong className="text-teal-700">Mot de passe:</strong> admin123</p>
+            <p className="text-sm text-gray-600 mb-2">💡 <strong>Conseil :</strong></p>
+            <p className="text-sm text-gray-600">
+              Contactez votre administrateur pour obtenir vos identifiants de connexion.
+            </p>
           </div>
         </div>
       </div>
